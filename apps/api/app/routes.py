@@ -552,6 +552,8 @@ async def execute(
         raise HTTPException(409, "Operação não está pronta")
     if op.issues:
         raise HTTPException(422, "Corrija os problemas antes de executar")
+    if not op.items:
+        raise HTTPException(422, "Operação sem itens — revise o documento antes de executar")
     if any(not item.matched for item in op.items):
         raise HTTPException(422, "Existem produtos sem mapeamento")
     adapter = await _org_erp_adapter(session, user.organization_id)
@@ -936,13 +938,10 @@ async def roi(user: User = Depends(current_user), session: AsyncSession = Depend
         )
     )
     by_op: dict[str, dict[str, datetime]] = {}
-    corrected: set[str] = set()
     for event in events:
         if not event.operation_id:
             continue
         by_op.setdefault(event.operation_id, {})[event.event_type] = event.created_at
-        if event.event_type in ("operation.corrected", "item.corrected"):
-            corrected.add(event.operation_id)
 
     completed_ops = [o for o in ops if o.status == OperationStatus.COMPLETED]
     processing_times: list[float] = []
@@ -958,7 +957,7 @@ async def roi(user: User = Depends(current_user), session: AsyncSession = Depend
             to_erp_times.append((executed - received).total_seconds())
 
     total = len(ops)
-    exceptions = len(corrected) + sum(
+    exceptions = sum(
         1 for o in ops if o.status in (OperationStatus.REVIEW, OperationStatus.FAILED)
     )
     exception_rate = round(exceptions / total * 100, 1) if total else 0.0

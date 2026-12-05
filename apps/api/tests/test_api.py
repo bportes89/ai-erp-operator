@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.database import get_session
 from app.main import app
-from app.models import Base, Operation, OperationStatus, Organization, User
+from app.models import Base, Operation, OperationItem, OperationStatus, Organization, User
 from app.security import hash_password
 
 
@@ -142,6 +142,17 @@ async def test_execute_requires_matched_items(api_env, client):
             total=100.0,
             confidence=90,
             status=OperationStatus.READY,
+        )
+        op.items.append(
+            OperationItem(
+                description="Item",
+                customer_code="CIM-1",
+                erp_code="ERP-1",
+                quantity=1,
+                unit_price=100.0,
+                total=100.0,
+                matched=True,
+            )
         )
         session.add(op)
         await session.commit()
@@ -280,6 +291,17 @@ async def test_approval_flow(api_env, client):
             total=5000.0,
             confidence=90,
             status=OperationStatus.PENDING_APPROVAL,
+        )
+        op.items.append(
+            OperationItem(
+                description="Item",
+                customer_code="CIM-1",
+                erp_code="ERP-1",
+                quantity=1,
+                unit_price=5000.0,
+                total=5000.0,
+                matched=True,
+            )
         )
         session.add(op)
         await session.commit()
@@ -439,6 +461,17 @@ async def test_connector_crud_and_execute_uses_it(api_env, client, monkeypatch):
             total=100.0,
             confidence=90,
             status=OperationStatus.READY,
+        )
+        op.items.append(
+            OperationItem(
+                description="Item",
+                customer_code="CIM-1",
+                erp_code="ERP-1",
+                quantity=1,
+                unit_price=100.0,
+                total=100.0,
+                matched=True,
+            )
         )
         session.add(op)
         await session.commit()

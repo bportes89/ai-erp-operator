@@ -104,12 +104,7 @@ type View = "operations" | "mappings" | "audit" | "roi" | "webhooks" | "rules" |
 export default function Page() {
   const [token, setToken] = useState("");
   const [view, setView] = useState<View>("operations");
-  const [theme, setTheme] = useState<"light" | "dark">(() =>
-    typeof document !== "undefined" &&
-    document.documentElement.getAttribute("data-theme") === "dark"
-      ? "dark"
-      : "light"
-  );
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [operations, setOperations] = useState<Operation[]>([]);
   const [mappings, setMappings] = useState<Mapping[]>([]);
   const [audits, setAudits] = useState<AuditEvent[]>([]);
@@ -362,6 +357,12 @@ export default function Page() {
     if (next === "rules") loadSettings();
     if (next === "recipes") loadRecipes();
   }
+
+  useEffect(() => {
+    setTheme(
+      document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark"
+    );
+  }, []);
 
   useEffect(() => {
     const saved = localStorage.getItem("operator_token");
@@ -708,6 +709,7 @@ export default function Page() {
     selected &&
     selected.status !== "completed" &&
     selected.issues.length === 0 &&
+    selected.items.length > 0 &&
     selected.items.every((i) => i.matched);
   const unmappedCount = selected ? selected.items.filter((i) => !i.matched).length : 0;
   const blockedReason =
@@ -716,6 +718,8 @@ export default function Page() {
         ? "Pedido acima do limite — requer aprovação de um administrador"
         : selected.issues.length > 0
         ? "Corrija os problemas listados acima antes de executar"
+        : selected.items.length === 0
+        ? "Nenhum item identificado — revise o documento antes de executar"
         : unmappedCount > 0
         ? `${unmappedCount} item(ns) sem mapeamento — digite o código ERP ou sincronize os mapeamentos`
         : ""
